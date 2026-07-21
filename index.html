@@ -305,6 +305,7 @@ html[data-theme="light"] .tf-btn.active{background:var(--up);border-color:var(--
 /* ── Financial Wallpaper Background ── */
 #financial-wallpaper{position:fixed;inset:0;z-index:1;background:#0a0e14;display:block;}
 #financial-wallpaper-wrapper{position:fixed;inset:0;z-index:1;background:linear-gradient(135deg,#0a0e14 0%,#0d1422 50%,#0a0e14 100%);overflow:hidden;}
+#financial-wallpaper-wrapper.hidden{display:none !important;}
 .wallpaper-particle{position:absolute;font-size:32px;font-weight:bold;opacity:0.7;filter:drop-shadow(0 0 8px currentColor);animation:drift linear infinite;}
 @keyframes drift{0%{transform:translateY(0) translateX(0);opacity:0.7;}50%{opacity:0.9;}100%{transform:translateY(-100vh) translateX(20px);opacity:0;}}
 @keyframes float-glow{0%{filter:drop-shadow(0 0 4px currentColor);}50%{filter:drop-shadow(0 0 16px currentColor);}100%{filter:drop-shadow(0 0 4px currentColor);}}
@@ -9203,6 +9204,7 @@ function startGame(name,diffLevel){
     playerName=name.trim()||'Trader';
     set('player-name-display',playerName);
     document.getElementById('name-overlay').classList.add('hidden');
+    document.getElementById('financial-wallpaper-wrapper').classList.add('hidden');
     document.getElementById('gameover-overlay').classList.add('hidden');
     state.gameOver=false;
 
@@ -9534,6 +9536,7 @@ function continueGame(){
     state.startCash=sv.startCash||sv.cash; state.difficulty=sv.difficulty||2;
     set('player-name-display',playerName);
     document.getElementById('name-overlay').classList.add('hidden');
+    document.getElementById('financial-wallpaper-wrapper').classList.add('hidden');
     document.getElementById('gameover-overlay').classList.add('hidden');
     state.gameOver=false;
     clearTimeout(tickTimer);
@@ -9730,6 +9733,7 @@ function switchTicker(t){
 document.getElementById('btn-restart-game').onclick=()=>{
   document.getElementById('gameover-overlay').classList.add('hidden');
   document.getElementById('name-overlay').classList.remove('hidden');
+  document.getElementById('financial-wallpaper-wrapper').classList.remove('hidden');
   clearTimeout(tickTimer);state.gameOver=false;
   initNameOverlay();
 };
@@ -9746,6 +9750,7 @@ function logoutGame(){
   showToast('💾','Progress saved — see you next time, '+playerName+'!','buy');
   setTimeout(()=>{
     document.getElementById('name-overlay').classList.remove('hidden');
+    document.getElementById('financial-wallpaper-wrapper').classList.remove('hidden');
     initNameOverlay();
   },900);
 }
@@ -9935,15 +9940,38 @@ function esc(s){return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt
 
 // ── Financial Wallpaper Animation ──────────────────────────────
 (function(){
+  console.log('Wallpaper script starting...');
   const canvas=document.getElementById('financial-wallpaper');
+  console.log('Canvas element:', canvas);
+
+  if(!canvas){
+    console.error('Canvas not found!');
+    return;
+  }
+
   const ctx=canvas.getContext('2d');
+  console.log('Canvas context:', ctx);
+
+  if(!ctx){
+    console.error('Cannot get canvas context!');
+    return;
+  }
+
   const wrapper=document.getElementById('financial-wallpaper-wrapper');
+  console.log('Wrapper element:', wrapper);
 
   function resize(){
     canvas.width=wrapper.clientWidth;
     canvas.height=wrapper.clientHeight;
+    if(!canvas.width||!canvas.height){
+      setTimeout(resize,100);
+    }
   }
-  resize();
+  if(document.readyState==='loading'){
+    document.addEventListener('DOMContentLoaded',resize);
+  }else{
+    resize();
+  }
   window.addEventListener('resize',resize);
 
   // Vibrant financial colors
@@ -9963,15 +9991,15 @@ function esc(s){return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt
   class CurrencySymbol{
     constructor(){
       this.x=Math.random()*canvas.width;
-      this.y=Math.random()*canvas.height;
-      this.vx=(Math.random()-0.5)*1;
-      this.vy=Math.random()*0.5+0.3;
+      this.y=canvas.height+20;
+      this.vx=(Math.random()-0.5)*1.5;
+      this.vy=Math.random()*1+0.5;
       this.symbol=symbols[Math.floor(Math.random()*symbols.length)];
-      this.size=Math.random()*20+16;
-      this.color=[colors.money,colors.currency,colors.flow][Math.floor(Math.random()*3)];
+      this.size=Math.random()*32+24;
+      this.color=[colors.money,colors.currency,colors.flow,colors.accent1,colors.accent2,colors.accent3,colors.accent4][Math.floor(Math.random()*7)];
       this.life=1;
       this.rotation=Math.random()*Math.PI*2;
-      this.rotationSpeed=Math.random()-0.5;
+      this.rotationSpeed=(Math.random()-0.5)*0.1;
     }
     update(){
       this.x+=this.vx;
@@ -9983,7 +10011,7 @@ function esc(s){return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt
     }
     draw(){
       ctx.save();
-      ctx.globalAlpha=this.life*0.8;
+      ctx.globalAlpha=this.life;
       ctx.translate(this.x,this.y);
       ctx.rotate(this.rotation);
       ctx.font=`bold ${this.size}px Arial`;
@@ -9991,7 +10019,9 @@ function esc(s){return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt
       ctx.textAlign='center';
       ctx.textBaseline='middle';
       ctx.shadowColor=this.color;
-      ctx.shadowBlur=12;
+      ctx.shadowBlur=20;
+      ctx.shadowOffsetX=0;
+      ctx.shadowOffsetY=0;
       ctx.fillText(this.symbol,0,0);
       ctx.restore();
     }
@@ -10029,10 +10059,12 @@ function esc(s){return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt
     }
     draw(){
       ctx.strokeStyle=this.color;
-      ctx.lineWidth=2;
+      ctx.lineWidth=2.5;
       ctx.lineCap='round';
       ctx.lineJoin='round';
-      ctx.globalAlpha=0.5*Math.sin(this.progress*Math.PI);
+      ctx.globalAlpha=0.7*Math.sin(this.progress*Math.PI);
+      ctx.shadowColor=this.color;
+      ctx.shadowBlur=10;
 
       const x=this.startX+((this.endX-this.startX)*this.progress);
       const y=this.startY+((this.endY-this.startY)*this.progress);
@@ -10078,11 +10110,15 @@ function esc(s){return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt
     }
     draw(){
       const h=this.height*(Math.sin(this.progress*Math.PI));
-      ctx.fillStyle=this.color;
-      ctx.globalAlpha=0.7;
-      ctx.shadowColor=this.color;
-      ctx.shadowBlur=16;
-      ctx.fillRect(this.x-this.width/2,this.y-h/2,this.width,h);
+      if(h>0.5){
+        ctx.fillStyle=this.color;
+        ctx.globalAlpha=0.85;
+        ctx.shadowColor=this.color;
+        ctx.shadowBlur=18;
+        ctx.shadowOffsetX=0;
+        ctx.shadowOffsetY=0;
+        ctx.fillRect(this.x-this.width/2,this.y-h/2,this.width,h);
+      }
     }
   }
 
@@ -10107,8 +10143,10 @@ function esc(s){return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt
     }
     draw(){
       ctx.strokeStyle=this.color;
-      ctx.lineWidth=2;
-      ctx.globalAlpha=1-Math.min(this.radius/this.maxRadius,1);
+      ctx.lineWidth=2.5;
+      ctx.globalAlpha=0.8*(1-Math.min(this.radius/this.maxRadius,1));
+      ctx.shadowColor=this.color;
+      ctx.shadowBlur=12;
       ctx.beginPath();
       ctx.arc(this.x,this.y,this.radius,0,Math.PI*2);
       ctx.stroke();
@@ -10126,15 +10164,37 @@ function esc(s){return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt
   for(let i=0;i<8;i++)capexBars.push(new CapexBar());
   for(let i=0;i<6;i++)pulseRings.push(new PulseRing());
 
+  let animationStarted=false;
+  let frameCount=0;
+
   function animate(){
+    frameCount++;
+    if(!animationStarted){
+      animationStarted=true;
+      console.log('Financial wallpaper animation started', {width:canvas.width, height:canvas.height});
+    }
+
+    if(frameCount%60===0){
+      console.log('Rendering frame', frameCount, 'particles:', currencySymbols.length);
+    }
+
     ctx.fillStyle='#0a0e14';
     ctx.fillRect(0,0,canvas.width,canvas.height);
 
+    // Debug: Draw a test rectangle
+    if(frameCount<5){
+      ctx.fillStyle='#ff0000';
+      ctx.fillRect(10,10,50,50);
+      ctx.fillStyle='#00ff00';
+      ctx.font='20px Arial';
+      ctx.fillText('Canvas OK', 70, 35);
+    }
+
     // Add glow overlay
     const gradient=ctx.createLinearGradient(0,0,canvas.width,canvas.height);
-    gradient.addColorStop(0,'rgba(0,217,255,0.05)');
-    gradient.addColorStop(0.5,'rgba(0,0,0,0.1)');
-    gradient.addColorStop(1,'rgba(255,0,110,0.05)');
+    gradient.addColorStop(0,'rgba(0,217,255,0.08)');
+    gradient.addColorStop(0.5,'rgba(0,0,0,0.15)');
+    gradient.addColorStop(1,'rgba(255,0,110,0.08)');
     ctx.fillStyle=gradient;
     ctx.fillRect(0,0,canvas.width,canvas.height);
 
@@ -10143,21 +10203,21 @@ function esc(s){return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt
       mf.update();
       mf.draw();
     });
-    if(Math.random()<0.02)moneyFlows.push(new MoneyFlow());
+    if(Math.random()<0.05)moneyFlows.push(new MoneyFlow());
 
     // Update and draw CAPEX bars
     capexBars.forEach(bar=>{
       bar.update();
       bar.draw();
     });
-    if(Math.random()<0.015)capexBars.push(new CapexBar());
+    if(Math.random()<0.04)capexBars.push(new CapexBar());
 
     // Update and draw pulse rings
     pulseRings.forEach(ring=>{
       ring.update();
       ring.draw();
     });
-    if(Math.random()<0.01)pulseRings.push(new PulseRing());
+    if(Math.random()<0.03)pulseRings.push(new PulseRing());
 
     // Update and draw currency symbols
     currencySymbols.forEach((cs,i)=>{
@@ -10167,7 +10227,7 @@ function esc(s){return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt
         cs.draw();
       }
     });
-    if(Math.random()<0.08)currencySymbols.push(new CurrencySymbol());
+    if(Math.random()<0.15)currencySymbols.push(new CurrencySymbol());
 
     // Keep particles under control
     if(currencySymbols.length>80)currencySymbols.splice(0,10);
