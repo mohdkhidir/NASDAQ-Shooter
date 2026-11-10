@@ -266,7 +266,7 @@ html[data-theme="light"] .tf-btn.active{background:var(--up);border-color:var(--
 .tooltip{position:fixed;background:#21262d;border:1px solid #30363d;border-radius:6px;padding:7px 11px;font-size:11px;pointer-events:none;z-index:300;display:none;line-height:1.9;font-family:monospace;}
 
 /* ── Modals ── */
-.modal-overlay{position:fixed;inset:0;background:#000a;z-index:400;display:flex;align-items:center;justify-content:center;}
+.modal-overlay{position:fixed;inset:0;background:rgba(0,10,20,0.7);backdrop-filter:blur(4px);z-index:400;display:flex;align-items:center;justify-content:center;}
 .modal-overlay.hidden{display:none;}
 .modal{background:#161b22;border:1px solid #30363d;border-radius:10px;width:min(720px,96vw);max-height:92vh;display:flex;flex-direction:column;overflow:hidden;}
 .modal.wide{width:min(960px,98vw);}
@@ -301,6 +301,16 @@ html[data-theme="light"] .tf-btn.active{background:var(--up);border-color:var(--
 .name-modal input:focus{border-color:#58a6ff;}
 .name-modal button{background:#238636;border:none;color:#fff;padding:10px 28px;border-radius:7px;font-size:14px;font-weight:700;cursor:pointer;width:100%;}
 .name-modal button:hover{background:#2ea043;}
+
+/* ── Financial Wallpaper Background ── */
+#financial-wallpaper{position:fixed;inset:0;z-index:1;background:#0a0e14;display:block;}
+#financial-wallpaper-wrapper{position:fixed;inset:0;z-index:1;background:linear-gradient(135deg,#0a0e14 0%,#0d1422 50%,#0a0e14 100%);overflow:hidden;}
+#financial-wallpaper-wrapper.hidden{display:none !important;}
+.wallpaper-particle{position:absolute;font-size:32px;font-weight:bold;opacity:0.7;filter:drop-shadow(0 0 8px currentColor);animation:drift linear infinite;}
+@keyframes drift{0%{transform:translateY(0) translateX(0);opacity:0.7;}50%{opacity:0.9;}100%{transform:translateY(-100vh) translateX(20px);opacity:0;}}
+@keyframes float-glow{0%{filter:drop-shadow(0 0 4px currentColor);}50%{filter:drop-shadow(0 0 16px currentColor);}100%{filter:drop-shadow(0 0 4px currentColor);}}
+@keyframes bar-grow{0%{height:0;}50%{height:var(--bar-h);}100%{height:0;}}
+@keyframes pulse-ring{0%{r:0;opacity:1;}100%{r:60;opacity:0;}}
 
 /* ── Portfolio Dashboard ── */
 .pf-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px;}
@@ -1251,6 +1261,11 @@ html[data-theme="light"] .slo-card{background:#fff;border-color:#d0d7de;}
       <button class="slo-btn-cancel" onclick="sloCancel()">Cancel</button>
     </div>
   </div>
+</div>
+
+<!-- Financial Wallpaper Canvas -->
+<div id="financial-wallpaper-wrapper">
+  <canvas id="financial-wallpaper"></canvas>
 </div>
 
 <!-- Name/Difficulty modal -->
@@ -9419,6 +9434,7 @@ function startGame(name,diffLevel){
     playerName=name.trim()||'Trader';
     set('player-name-display',playerName);
     document.getElementById('name-overlay').classList.add('hidden');
+    document.getElementById('financial-wallpaper-wrapper').classList.add('hidden');
     document.getElementById('gameover-overlay').classList.add('hidden');
     state.gameOver=false;
 
@@ -9750,6 +9766,7 @@ function continueGame(){
     state.startCash=sv.startCash||sv.cash; state.difficulty=sv.difficulty||2;
     set('player-name-display',playerName);
     document.getElementById('name-overlay').classList.add('hidden');
+    document.getElementById('financial-wallpaper-wrapper').classList.add('hidden');
     document.getElementById('gameover-overlay').classList.add('hidden');
     state.gameOver=false;
     clearTimeout(tickTimer);
@@ -9946,6 +9963,7 @@ function switchTicker(t){
 document.getElementById('btn-restart-game').onclick=()=>{
   document.getElementById('gameover-overlay').classList.add('hidden');
   document.getElementById('name-overlay').classList.remove('hidden');
+  document.getElementById('financial-wallpaper-wrapper').classList.remove('hidden');
   clearTimeout(tickTimer);state.gameOver=false;
   initNameOverlay();
 };
@@ -9962,6 +9980,7 @@ function logoutGame(){
   showToast('💾','Progress saved — see you next time, '+playerName+'!','buy');
   setTimeout(()=>{
     document.getElementById('name-overlay').classList.remove('hidden');
+    document.getElementById('financial-wallpaper-wrapper').classList.remove('hidden');
     initNameOverlay();
   },900);
 }
@@ -10147,6 +10166,309 @@ function esc(s){return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt
   // Init after DOM ready (dividers rendered by HTML)
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',initDividerResize);
   else initDividerResize();
+})();
+
+// ── Financial Wallpaper Animation ──────────────────────────────
+(function(){
+  console.log('Wallpaper script starting...');
+  const canvas=document.getElementById('financial-wallpaper');
+  console.log('Canvas element:', canvas);
+
+  if(!canvas){
+    console.error('Canvas not found!');
+    return;
+  }
+
+  const ctx=canvas.getContext('2d');
+  console.log('Canvas context:', ctx);
+
+  if(!ctx){
+    console.error('Cannot get canvas context!');
+    return;
+  }
+
+  const wrapper=document.getElementById('financial-wallpaper-wrapper');
+  console.log('Wrapper element:', wrapper);
+
+  function resize(){
+    canvas.width=wrapper.clientWidth;
+    canvas.height=wrapper.clientHeight;
+    if(!canvas.width||!canvas.height){
+      setTimeout(resize,100);
+    }
+  }
+  if(document.readyState==='loading'){
+    document.addEventListener('DOMContentLoaded',resize);
+  }else{
+    resize();
+  }
+  window.addEventListener('resize',resize);
+
+  // Vibrant financial colors
+  const colors={
+    money:'#00ff88',
+    capex:'#00d9ff',
+    currency:'#ffd700',
+    flow:'#ff006e',
+    accent1:'#b537f2',
+    accent2:'#ff6b35',
+    accent3:'#00ffff',
+    accent4:'#39ff14'
+  };
+
+  const symbols=['$','€','¥','£','₹'];
+
+  class CurrencySymbol{
+    constructor(){
+      this.x=Math.random()*canvas.width;
+      this.y=canvas.height+20;
+      this.vx=(Math.random()-0.5)*1.5;
+      this.vy=Math.random()*1+0.5;
+      this.symbol=symbols[Math.floor(Math.random()*symbols.length)];
+      this.size=Math.random()*32+24;
+      this.color=[colors.money,colors.currency,colors.flow,colors.accent1,colors.accent2,colors.accent3,colors.accent4][Math.floor(Math.random()*7)];
+      this.life=1;
+      this.rotation=Math.random()*Math.PI*2;
+      this.rotationSpeed=(Math.random()-0.5)*0.1;
+    }
+    update(){
+      this.x+=this.vx;
+      this.y-=this.vy;
+      this.life-=0.008;
+      this.rotation+=this.rotationSpeed;
+      if(this.x<-50||this.x>canvas.width+50||this.y<-50||this.y>canvas.height+50||this.life<=0)return false;
+      return true;
+    }
+    draw(){
+      ctx.save();
+      ctx.globalAlpha=this.life;
+      ctx.translate(this.x,this.y);
+      ctx.rotate(this.rotation);
+      ctx.font=`bold ${this.size}px Arial`;
+      ctx.fillStyle=this.color;
+      ctx.textAlign='center';
+      ctx.textBaseline='middle';
+      ctx.shadowColor=this.color;
+      ctx.shadowBlur=20;
+      ctx.shadowOffsetX=0;
+      ctx.shadowOffsetY=0;
+      ctx.fillText(this.symbol,0,0);
+      ctx.restore();
+    }
+  }
+
+  class MoneyFlow{
+    constructor(){
+      this.points=[];
+      this.startX=Math.random()*canvas.width;
+      this.startY=Math.random()*canvas.height;
+      this.endX=Math.random()*canvas.width;
+      this.endY=Math.random()*canvas.height;
+      this.progress=0;
+      this.speed=Math.random()*0.008+0.004;
+      this.color=[colors.money,colors.accent3,colors.accent4][Math.floor(Math.random()*3)];
+      for(let i=0;i<20;i++){
+        this.points.push({
+          x:this.startX,
+          y:this.startY,
+          dx:(Math.random()-0.5)*80,
+          dy:(Math.random()-0.5)*80
+        });
+      }
+    }
+    update(){
+      this.progress+=this.speed;
+      if(this.progress>1){
+        this.startX=Math.random()*canvas.width;
+        this.startY=Math.random()*canvas.height;
+        this.endX=Math.random()*canvas.width;
+        this.endY=Math.random()*canvas.height;
+        this.progress=0;
+        this.color=[colors.money,colors.accent3,colors.accent4][Math.floor(Math.random()*3)];
+      }
+    }
+    draw(){
+      ctx.strokeStyle=this.color;
+      ctx.lineWidth=2.5;
+      ctx.lineCap='round';
+      ctx.lineJoin='round';
+      ctx.globalAlpha=0.7*Math.sin(this.progress*Math.PI);
+      ctx.shadowColor=this.color;
+      ctx.shadowBlur=10;
+
+      const x=this.startX+((this.endX-this.startX)*this.progress);
+      const y=this.startY+((this.endY-this.startY)*this.progress);
+
+      ctx.beginPath();
+      ctx.moveTo(this.startX,this.startY);
+      for(let i=0;i<this.points.length;i++){
+        const p=this.points[i];
+        const t=i/this.points.length;
+        ctx.lineTo(this.startX+((this.endX-this.startX)*t)+p.dx*this.progress,
+                   this.startY+((this.endY-this.startY)*t)+p.dy*this.progress);
+      }
+      ctx.lineTo(this.endX,this.endY);
+      ctx.stroke();
+    }
+  }
+
+  class CapexBar{
+    constructor(){
+      this.x=Math.random()*canvas.width;
+      this.y=Math.random()*canvas.height;
+      this.height=Math.random()*80+40;
+      this.width=Math.random()*30+20;
+      this.progress=0;
+      this.speed=Math.random()*0.005+0.002;
+      this.color=[colors.capex,colors.accent2,colors.accent1][Math.floor(Math.random()*3)];
+      this.delay=Math.random()*100;
+    }
+    update(){
+      if(this.delay>0){
+        this.delay--;
+      }else{
+        this.progress+=this.speed;
+        if(this.progress>1){
+          this.x=Math.random()*canvas.width;
+          this.y=Math.random()*canvas.height;
+          this.height=Math.random()*80+40;
+          this.width=Math.random()*30+20;
+          this.progress=0;
+          this.color=[colors.capex,colors.accent2,colors.accent1][Math.floor(Math.random()*3)];
+        }
+      }
+    }
+    draw(){
+      const h=this.height*(Math.sin(this.progress*Math.PI));
+      if(h>0.5){
+        ctx.fillStyle=this.color;
+        ctx.globalAlpha=0.85;
+        ctx.shadowColor=this.color;
+        ctx.shadowBlur=18;
+        ctx.shadowOffsetX=0;
+        ctx.shadowOffsetY=0;
+        ctx.fillRect(this.x-this.width/2,this.y-h/2,this.width,h);
+      }
+    }
+  }
+
+  class PulseRing{
+    constructor(){
+      this.x=Math.random()*canvas.width;
+      this.y=Math.random()*canvas.height;
+      this.radius=0;
+      this.maxRadius=Math.random()*80+40;
+      this.speed=Math.random()*0.08+0.05;
+      this.color=[colors.money,colors.flow,colors.currency][Math.floor(Math.random()*3)];
+    }
+    update(){
+      this.radius+=this.speed;
+      if(this.radius>this.maxRadius){
+        this.x=Math.random()*canvas.width;
+        this.y=Math.random()*canvas.height;
+        this.radius=0;
+        this.maxRadius=Math.random()*80+40;
+        this.color=[colors.money,colors.flow,colors.currency][Math.floor(Math.random()*3)];
+      }
+    }
+    draw(){
+      ctx.strokeStyle=this.color;
+      ctx.lineWidth=2.5;
+      ctx.globalAlpha=0.8*(1-Math.min(this.radius/this.maxRadius,1));
+      ctx.shadowColor=this.color;
+      ctx.shadowBlur=12;
+      ctx.beginPath();
+      ctx.arc(this.x,this.y,this.radius,0,Math.PI*2);
+      ctx.stroke();
+    }
+  }
+
+  const currencySymbols=[];
+  const moneyFlows=[];
+  const capexBars=[];
+  const pulseRings=[];
+
+  // Initialize with initial particles
+  for(let i=0;i<12;i++)currencySymbols.push(new CurrencySymbol());
+  for(let i=0;i<4;i++)moneyFlows.push(new MoneyFlow());
+  for(let i=0;i<8;i++)capexBars.push(new CapexBar());
+  for(let i=0;i<6;i++)pulseRings.push(new PulseRing());
+
+  let animationStarted=false;
+  let frameCount=0;
+
+  function animate(){
+    frameCount++;
+    if(!animationStarted){
+      animationStarted=true;
+      console.log('Financial wallpaper animation started', {width:canvas.width, height:canvas.height});
+    }
+
+    if(frameCount%60===0){
+      console.log('Rendering frame', frameCount, 'particles:', currencySymbols.length);
+    }
+
+    ctx.fillStyle='#0a0e14';
+    ctx.fillRect(0,0,canvas.width,canvas.height);
+
+    // Debug: Draw a test rectangle
+    if(frameCount<5){
+      ctx.fillStyle='#ff0000';
+      ctx.fillRect(10,10,50,50);
+      ctx.fillStyle='#00ff00';
+      ctx.font='20px Arial';
+      ctx.fillText('Canvas OK', 70, 35);
+    }
+
+    // Add glow overlay
+    const gradient=ctx.createLinearGradient(0,0,canvas.width,canvas.height);
+    gradient.addColorStop(0,'rgba(0,217,255,0.08)');
+    gradient.addColorStop(0.5,'rgba(0,0,0,0.15)');
+    gradient.addColorStop(1,'rgba(255,0,110,0.08)');
+    ctx.fillStyle=gradient;
+    ctx.fillRect(0,0,canvas.width,canvas.height);
+
+    // Update and draw money flows
+    moneyFlows.forEach(mf=>{
+      mf.update();
+      mf.draw();
+    });
+    if(Math.random()<0.05)moneyFlows.push(new MoneyFlow());
+
+    // Update and draw CAPEX bars
+    capexBars.forEach(bar=>{
+      bar.update();
+      bar.draw();
+    });
+    if(Math.random()<0.04)capexBars.push(new CapexBar());
+
+    // Update and draw pulse rings
+    pulseRings.forEach(ring=>{
+      ring.update();
+      ring.draw();
+    });
+    if(Math.random()<0.03)pulseRings.push(new PulseRing());
+
+    // Update and draw currency symbols
+    currencySymbols.forEach((cs,i)=>{
+      if(!cs.update()){
+        currencySymbols.splice(i,1);
+      }else{
+        cs.draw();
+      }
+    });
+    if(Math.random()<0.15)currencySymbols.push(new CurrencySymbol());
+
+    // Keep particles under control
+    if(currencySymbols.length>80)currencySymbols.splice(0,10);
+    if(moneyFlows.length>15)moneyFlows.splice(0,5);
+    if(capexBars.length>20)capexBars.splice(0,5);
+    if(pulseRings.length>20)pulseRings.splice(0,5);
+
+    ctx.globalAlpha=1;
+    requestAnimationFrame(animate);
+  }
+  animate();
 })();
 
 // ── PWA: register service worker ──────────────────────────────
